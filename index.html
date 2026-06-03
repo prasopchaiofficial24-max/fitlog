@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FitLog</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0d0d0f;--s1:#141417;--s2:#1c1c21;--s3:#252529;
+  --border:#2e2e35;--border2:#3d3d46;--text:#f0f0f5;--muted:#7a7a8c;--muted2:#4a4a58;
+  --food:#ff6b35;--weight:#00c896;--strength:#4f8ef7;--cardio:#c455f5;--warn:#f5c842;
+  --r:16px;--font:'IBM Plex Sans Thai',sans-serif;--mono:'IBM Plex Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);font-family:var(--font);color:var(--text);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.screen{display:none;flex-direction:column;min-height:100dvh;animation:fu .2s ease}
+.screen.active{display:flex}
+@keyframes fu{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.topbar{display:flex;align-items:center;gap:10px;padding:52px 16px 12px;position:sticky;top:0;background:var(--bg);z-index:10;border-bottom:1px solid var(--border)}
+.back{width:36px;height:36px;border-radius:10px;background:var(--s2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;flex-shrink:0}
+.back:active{background:var(--s3)}
+.topbar-title{font-size:15px;font-weight:600;flex:1}
+.topbar-action{font-size:12px;color:var(--muted);cursor:pointer;padding:6px 10px;background:var(--s2);border:1px solid var(--border);border-radius:8px;white-space:nowrap}
+.home-head{padding:52px 16px 16px}
+.home-date{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;font-family:var(--mono);margin-bottom:6px}
+.home-title{font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.2}
+.home-title em{font-style:normal;color:var(--muted)}
+.summary-bar{margin:0 16px 16px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sum-item{text-align:center}
+.sum-val{font-family:var(--mono);font-size:18px;font-weight:600;line-height:1}
+.sum-label{font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.5px}
+.sum-item.food .sum-val{color:var(--food)}
+.sum-item.weight .sum-val{color:var(--weight)}
+.sum-item.workout .sum-val{color:var(--strength)}
+.actions{padding:0 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.act-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:16px;cursor:pointer;transition:transform .1s;position:relative;overflow:hidden;min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.act-card:active{transform:scale(.97)}
+.act-card.food{border-color:rgba(255,107,53,.25)}
+.act-card.weight{border-color:rgba(0,200,150,.25)}
+.act-card.strength{border-color:rgba(79,142,247,.25)}
+.act-card.cardio{border-color:rgba(196,85,245,.25)}
+.act-card::before{content:'';position:absolute;top:-20px;right:-20px;width:70px;height:70px;border-radius:50%;opacity:.08}
+.act-card.food::before{background:var(--food)}
+.act-card.weight::before{background:var(--weight)}
+.act-card.strength::before{background:var(--strength)}
+.act-card.cardio::before{background:var(--cardio)}
+.act-icon{font-size:22px;margin-bottom:10px}
+.act-label{font-size:14px;font-weight:600;line-height:1.3}
+.act-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.act-arrow{position:absolute;bottom:14px;right:14px;font-size:16px;opacity:.3}
+.warn-banner{margin:0 16px 12px;background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.25);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--warn);display:none;line-height:1.5}
+.warn-banner.show{display:block}
+.warn-banner a{color:var(--warn);font-weight:700;text-decoration:underline;cursor:pointer}
+.section-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:var(--mono);margin-bottom:8px}
+/* PRESETS */
+.presets-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-bottom:12px}
+.presets-scroll::-webkit-scrollbar{display:none}
+.preset-chip{flex-shrink:0;background:var(--s2);border:1px solid var(--border);border-radius:30px;padding:7px 13px;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:5px;user-select:none}
+.preset-chip:active{transform:scale(.96)}
+.preset-chip.selected{border-color:var(--food);color:var(--food);background:rgba(255,107,53,.1)}
+.preset-chip .chip-cal{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.preset-chip.selected .chip-cal{color:var(--food)}
+/* MEAL SLOTS */
+.meal-slots{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.meal-slot{background:var(--s1);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.meal-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;user-select:none}
+.meal-name{font-size:13px;font-weight:600}
+.meal-cal{font-family:var(--mono);font-size:12px;color:var(--food)}
+.meal-items{padding:0 14px 6px;display:flex;flex-direction:column;gap:6px}
+.meal-item{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+.meal-item-name{color:var(--muted);flex:1}
+.meal-item-cal{font-family:var(--mono);font-size:11px;color:var(--muted2);margin-right:8px}
+.meal-item-del{color:var(--muted2);font-size:14px;cursor:pointer;padding:2px 6px}
+.meal-add{padding:6px 14px 10px;display:flex;gap:6px}
+.meal-add-input{flex:1;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:7px 10px;font-family:var(--font);font-size:12px;color:var(--text);outline:none}
+.meal-add-input:focus{border-color:var(--food)}
+.meal-add-cal{width:60px;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:7px 8px;font-family:var(--mono);font-size:12px;color:var(--text);outline:none;text-align:center}
+.meal-add-btn{background:var(--food);border:none;border-radius:8px;width:32px;color:#fff;font-size:18px;cursor:pointer;flex-shrink:0;line-height:1}
+.meal-add-btn:active{opacity:.8}
+.total-bar{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.total-label{font-size:12px;color:var(--muted)}
+.total-val{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--food)}
+/* FORMS */
+.form-body{flex:1;overflow-y:auto;padding:12px 16px 120px;-webkit-overflow-scrolling:touch}
+.field{margin-bottom:12px}
+.field-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;font-family:var(--mono);margin-bottom:6px;display:block}
+.field-input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:11px 14px;font-family:var(--font);font-size:15px;color:var(--text);outline:none;transition:border-color .15s;-webkit-appearance:none}
+.field-input:focus{border-color:var(--border2)}
+select.field-input option{background:var(--s2)}
+.field-row{display:grid;gap:8px}
+.field-row.cols2{grid-template-columns:1fr 1fr}
+.field-row.cols3{grid-template-columns:1fr 1fr 1fr}
+.big-num{font-family:var(--mono);font-size:44px;font-weight:600;text-align:center;background:transparent;border:none;border-bottom:2px solid var(--border2);border-radius:0;padding:8px 0;letter-spacing:-2px;color:var(--weight);width:100%}
+.big-num:focus{outline:none;border-bottom-color:var(--weight)}
+.seg{display:flex;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+.seg-btn{flex:1;padding:8px 4px;border-radius:7px;border:none;background:none;font-family:var(--font);font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center}
+.seg-btn.on{background:var(--s3);color:var(--text);font-weight:600}
+#preset-meal-seg .seg-btn.on{background:var(--food);color:#fff}
+.seg-wrap{display:flex;flex-wrap:wrap;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:3px}
+.sets-wrap{display:flex;flex-direction:column;gap:6px}
+.set-row{display:grid;grid-template-columns:24px 1fr 1fr 28px;gap:6px;align-items:center}
+.set-n{width:24px;height:24px;background:var(--s3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);flex-shrink:0}
+.set-del{width:28px;height:28px;background:rgba(255,60,60,.1);border:none;border-radius:8px;color:#ff6060;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.add-set{width:100%;margin-top:8px;padding:10px;background:var(--s2);border:1px dashed var(--border2);border-radius:10px;font-family:var(--font);font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
+.add-set:active{border-color:var(--strength)}
+.submit-area{position:fixed;bottom:0;left:0;right:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,var(--bg) 60%,transparent);z-index:20}
+.submit-btn{width:100%;padding:16px;border-radius:14px;border:none;font-family:var(--font);font-size:15px;font-weight:700;color:#fff;cursor:pointer;transition:opacity .15s,transform .1s}
+.submit-btn:active{transform:scale(.98);opacity:.85}
+.submit-btn.food{background:var(--food)}
+.submit-btn.weight{background:var(--weight);color:#000}
+.submit-btn.strength{background:var(--strength)}
+.submit-btn.cardio{background:var(--cardio)}
+#screen-success{align-items:center;justify-content:center;padding:40px 24px;text-align:center}
+.ok-icon{font-size:56px;margin-bottom:16px;animation:popIn .35s cubic-bezier(.175,.885,.32,1.275)}
+@keyframes popIn{from{transform:scale(0)}to{transform:scale(1)}}
+.ok-title{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-bottom:6px}
+.ok-sub{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:28px;white-space:pre-line}
+.ok-btns{width:100%;display:flex;flex-direction:column;gap:8px;max-width:360px}
+.ok-btn{width:100%;padding:14px;border-radius:12px;border:none;font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer}
+.ok-btn.primary{background:var(--text);color:var(--bg)}
+.ok-btn.secondary{background:var(--s2);color:var(--text);border:1px solid var(--border)}
+.loading{position:fixed;inset:0;background:rgba(13,13,15,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:12px}
+.loading.show{display:flex}
+.spin{width:36px;height:36px;border:2.5px solid var(--border2);border-top-color:var(--text);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-txt{font-size:13px;color:var(--muted);font-weight:500}
+.settings-body{flex:1;overflow-y:auto;padding:12px 16px 40px}
+.status-pill{display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-size:13px;font-weight:500;margin-bottom:16px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted2)}
+.dot.on{background:var(--weight)}
+.section-divider{font-size:10px;font-weight:600;color:var(--muted2);letter-spacing:1.2px;text-transform:uppercase;font-family:var(--mono);margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.save-cfg-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--text);color:var(--bg);font-family:var(--font);font-size:15px;font-weight:700;cursor:pointer;margin-top:8px}
+.save-cfg-btn:active{opacity:.8}
+.help-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:10px}
+.help-title{font-size:12px;font-weight:700;margin-bottom:6px}
+.help-body{font-size:11px;color:var(--muted);line-height:1.8}
+.preset-manage-list{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.preset-manage-item{display:flex;align-items:center;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;gap:10px}
+.pmi-name{flex:1;font-size:13px;font-weight:500}
+.pmi-cal{font-family:var(--mono);font-size:12px;color:var(--food);margin-right:4px}
+.pmi-del{background:rgba(255,60,60,.1);border:none;border-radius:7px;width:28px;height:28px;color:#ff6060;font-size:14px;cursor:pointer}
+.add-preset-form{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.add-preset-title{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.8px;font-family:var(--mono)}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--border2);border-radius:30px;padding:10px 20px;font-size:13px;font-weight:500;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:1000}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* GOALS */
+.goal-row{margin-bottom:10px}
+.goal-row:last-child{margin-bottom:0}
+.goal-meta{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.goal-name{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.5px}
+.goal-nums{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.goal-track{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.goal-fill{height:100%;border-radius:3px;transition:width .4s ease}
+/* SPARKLINE */
+.spark-card{margin:0 16px 12px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.spark-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.spark-title{font-size:12px;font-weight:600}
+.spark-trend{font-size:12px;font-family:var(--mono);font-weight:700}
+/* PR BADGE */
+.pr-badge{display:inline-flex;align-items:center;gap:3px;background:rgba(245,200,66,.15);border:1px solid rgba(245,200,66,.4);border-radius:20px;padding:2px 7px;font-size:10px;font-weight:700;color:var(--warn)}
+/* HISTORY */
+.hist-day{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.hist-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;user-select:none}
+.hist-header:active{background:var(--s2)}
+.hist-chips{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap}
+.hist-chip{font-family:var(--mono);font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px}
+.hist-detail{padding:0 14px 14px;border-top:1px solid var(--border)}
+.hist-section{margin-top:10px}
+.hist-section-title{font-size:11px;font-weight:700;letter-spacing:.5px;margin-bottom:6px}
+.hist-row{font-size:12px;color:var(--muted);padding:3px 0;display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:2px}
+.hist-row:last-child{border-bottom:none}
+.hist-del-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.hist-del-btn{flex:1;min-width:0;padding:8px 6px;border-radius:8px;border:1px solid var(--border);background:var(--s3);font-family:var(--font);font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;text-align:center}
+.hist-del-btn:active{opacity:.7}
+.hist-del-btn.danger{border-color:rgba(255,60,60,.3);color:#ff6060;background:rgba(255,60,60,.06)}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<div id="screen-home" class="screen active">
+  <div class="home-head">
+    <div class="home-date" id="home-date-txt"></div>
+    <div class="home-title">วันนี้<br><em id="home-sub">บันทึกอะไรดี?</em></div>
+  </div>
+  <div class="summary-bar">
+    <div class="sum-item food"><div class="sum-val" id="s-cal">—</div><div class="sum-label">KCAL</div></div>
+    <div class="sum-item weight"><div class="sum-val" id="s-weight">—</div><div class="sum-label">KG</div></div>
+    <div class="sum-item workout"><div class="sum-val" id="s-workout">—</div><div class="sum-label">SESSIONS 7D</div></div>
+  </div>
+  <div id="macro-bar" style="display:none;margin:0 16px 16px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:10px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    <div style="text-align:center">
+      <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--strength)" id="s-protein">—</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.5px">PROTEIN</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--warn)" id="s-carb">—</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.5px">CARB</div>
+    </div>
+    <div style="text-align:center">
+      <div style="font-family:var(--mono);font-size:15px;font-weight:600;color:var(--food)" id="s-fat">—</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.5px">FAT</div>
+    </div>
+  </div>
+  <!-- Goals Progress -->
+  <div id="goals-section" style="display:none;margin:0 16px 12px;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px">
+    <div style="font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1px;font-family:var(--mono);margin-bottom:10px">เป้าหมายวันนี้</div>
+    <div id="goals-bars"></div>
+  </div>
+
+  <!-- Weight Sparkline -->
+  <div id="sparkline-card" class="spark-card" style="display:none">
+    <div class="spark-header">
+      <div class="spark-title">⚖️ แนวโน้มน้ำหนัก</div>
+      <div class="spark-trend" id="weight-trend-txt"></div>
+    </div>
+    <div id="weight-sparkline"></div>
+    <div id="weight-spark-labels" style="display:flex;justify-content:space-between;margin-top:4px;font-size:10px;color:var(--muted2);font-family:var(--mono)"></div>
+  </div>
+
+  <div id="home-warn" class="warn-banner">⚠️ ยังไม่ตั้งค่า Notion — <a onclick="goSettings()">ตั้งค่าเลย</a></div>
+  <div class="actions">
+    <div class="act-card food" onclick="goTo('food')">
+      <div><div class="act-icon">🍽️</div><div class="act-label">บันทึกอาหาร</div><div class="act-sub">เมนู + แคลอรี่</div></div>
+      <div class="act-arrow">›</div>
+    </div>
+    <div class="act-card weight" onclick="goTo('weight')">
+      <div><div class="act-icon">⚖️</div><div class="act-label">ชั่งน้ำหนัก</div><div class="act-sub">kg วันนี้</div></div>
+      <div class="act-arrow">›</div>
+    </div>
+    <div class="act-card strength" onclick="goTo('strength')">
+      <div><div class="act-icon">🏋️</div><div class="act-label">เวท</div><div class="act-sub">Sets / Reps / kg</div></div>
+      <div class="act-arrow">›</div>
+    </div>
+    <div class="act-card cardio" onclick="goTo('cardio')">
+      <div><div class="act-icon">🏃</div><div class="act-label">คาร์ดิโอ</div><div class="act-sub">เวลา / ระยะ</div></div>
+      <div class="act-arrow">›</div>
+    </div>
+  </div>
+  <div style="padding:0 16px 32px;margin-top:auto;display:flex;flex-direction:column;gap:8px">
+    <button onclick="goTo('history')" style="width:100%;padding:13px;background:var(--s1);border:1px solid var(--border);border-radius:12px;font-family:var(--font);font-size:13px;font-weight:600;color:var(--text);cursor:pointer">📋 ประวัติบันทึก</button>
+    <button onclick="goSettings()" style="width:100%;padding:13px;background:var(--s1);border:1px solid var(--border);border-radius:12px;font-family:var(--font);font-size:13px;font-weight:600;color:var(--muted);cursor:pointer">⚙️ ตั้งค่า Notion</button>
+  </div>
+</div>
+
+<!-- FOOD -->
+<div id="screen-food" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title" style="color:var(--food)">🍽️ บันทึกอาหาร</div>
+    <div class="topbar-action" id="food-date-lbl" onclick="try{document.getElementById('food-date-pick').showPicker()}catch(e){document.getElementById('food-date-pick').click()}"></div>
+    <input type="date" id="food-date-pick" style="position:absolute;opacity:0;width:0;pointer-events:none" onchange="changeFoodDate(this.value)">
+  </div>
+  <div class="form-body">
+    <div class="section-label" style="margin-bottom:6px">เพิ่มเข้ามื้อไหน?</div>
+    <div class="seg" id="preset-meal-seg" style="margin-bottom:12px">
+      <button class="seg-btn" onclick="setPresetMeal(this,'เช้า')">เช้า</button>
+      <button class="seg-btn" onclick="setPresetMeal(this,'กลางวัน')">กลางวัน</button>
+      <button class="seg-btn" onclick="setPresetMeal(this,'เย็น')">เย็น</button>
+      <button class="seg-btn" onclick="setPresetMeal(this,'ของว่าง')">ของว่าง</button>
+    </div>
+    <div class="section-label" style="margin-bottom:6px">เมนูประจำ — แตะเพื่อเพิ่ม</div>
+    <div class="presets-scroll" id="presets-row"></div>
+    <div class="section-label">มื้ออาหาร</div>
+    <div class="meal-slots" id="meal-slots"></div>
+    <div class="total-bar">
+      <div class="total-label">รวมแคลอรี่วันนี้</div>
+      <div class="total-val" id="food-total">0 kcal</div>
+    </div>
+    <div class="section-label">Macros</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px">
+      <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:var(--strength)" id="m-protein">0g</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">โปรตีน</div>
+      </div>
+      <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:var(--warn)" id="m-carb">0g</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">คาร์บ</div>
+      </div>
+      <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center">
+        <div style="font-family:var(--mono);font-size:16px;font-weight:600;color:var(--food)" id="m-fat">0g</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">ไขมัน</div>
+      </div>
+    </div>
+  </div>
+  <div class="submit-area">
+    <button class="submit-btn food" onclick="submitFood()">บันทึกลง Notion →</button>
+  </div>
+</div>
+
+<!-- WEIGHT -->
+<div id="screen-weight" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title" style="color:var(--weight)">⚖️ น้ำหนัก</div>
+  </div>
+  <div class="form-body">
+    <div style="text-align:center;padding:24px 0 20px">
+      <div class="field-label" style="text-align:center;margin-bottom:10px">น้ำหนักวันนี้ (kg)</div>
+      <input type="number" class="big-num" id="w-val" placeholder="70.0" step="0.1" inputmode="decimal">
+    </div>
+    <div class="field">
+      <div class="field-label">วันที่</div>
+      <input type="date" class="field-input" id="w-date">
+    </div>
+    <div class="field">
+      <div class="field-label">หมายเหตุ</div>
+      <input type="text" class="field-input" id="w-note" placeholder="เช่น ก่อนอาบน้ำ...">
+    </div>
+  </div>
+  <div class="submit-area">
+    <button class="submit-btn weight" onclick="submitWeight()">บันทึกลง Notion →</button>
+  </div>
+</div>
+
+<!-- STRENGTH -->
+<div id="screen-strength" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title" style="color:var(--strength)">🏋️ เวท</div>
+    <div class="topbar-action" id="st-session-count" style="color:var(--strength);display:none"></div>
+  </div>
+  <div class="form-body">
+
+    <!-- session list -->
+    <div id="session-list-wrap" style="display:none;margin-bottom:4px">
+      <div class="section-label">Session วันนี้</div>
+      <div id="session-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>
+    </div>
+
+    <!-- add exercise form -->
+    <div class="section-label" id="st-form-label">เพิ่มท่า</div>
+    <div class="field">
+      <div class="field-label">ท่า</div>
+      <input type="text" class="field-input" id="st-name" placeholder="Bench Press, Squat...">
+    </div>
+    <div class="field">
+      <div class="field-label">กลุ่มกล้ามเนื้อ</div>
+      <select class="field-input" id="st-muscle">
+        <option>หน้าอก</option><option>หลัง</option><option>ไหล่</option>
+        <option>แขน</option><option>ขา</option><option>แกนกลาง</option><option>ทั้งตัว</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="field-label" style="display:flex;justify-content:space-between">
+        <span>Sets</span><span style="color:var(--muted2);font-size:10px">น้ำหนัก kg / Reps</span>
+      </div>
+      <div class="sets-wrap" id="sets-wrap">
+        <div class="set-row">
+          <div class="set-n">1</div>
+          <input type="number" class="field-input" placeholder="kg" inputmode="decimal" style="padding:9px 10px;font-size:14px">
+          <input type="number" class="field-input" placeholder="reps" inputmode="numeric" style="padding:9px 10px;font-size:14px">
+          <button class="set-del" onclick="delSet(this)">✕</button>
+        </div>
+      </div>
+      <button class="add-set" onclick="addSet()">+ เพิ่ม Set</button>
+    </div>
+    <div class="field">
+      <div class="field-label">วันที่</div>
+      <input type="date" class="field-input" id="st-date">
+    </div>
+
+    <!-- add to session btn -->
+    <button onclick="addExerciseToSession()" style="width:100%;padding:13px;background:var(--s2);border:2px dashed var(--strength);border-radius:12px;font-family:var(--font);font-size:14px;font-weight:600;color:var(--strength);cursor:pointer;margin-bottom:80px">
+      + เพิ่มท่านี้เข้า Session
+    </button>
+
+  </div>
+  <div class="submit-area">
+    <button class="submit-btn strength" id="st-submit-btn" onclick="submitStrength()" style="opacity:.4;pointer-events:none">บันทึก Session ลง Notion →</button>
+  </div>
+</div>
+
+<!-- CARDIO -->
+<div id="screen-cardio" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title" style="color:var(--cardio)">🏃 คาร์ดิโอ</div>
+  </div>
+  <div class="form-body">
+    <div class="field">
+      <div class="field-label">ประเภท</div>
+      <div class="seg-wrap">
+        <button class="seg-btn on" onclick="seg(this,'cd-type','วิ่ง')" style="flex:none;padding:8px 14px">🏃 วิ่ง</button>
+        <button class="seg-btn" onclick="seg(this,'cd-type','เดิน')" style="flex:none;padding:8px 14px">🚶 เดิน</button>
+        <button class="seg-btn" onclick="seg(this,'cd-type','ปั่นจักรยาน')" style="flex:none;padding:8px 14px">🚴 ปั่น</button>
+        <button class="seg-btn" onclick="seg(this,'cd-type','ว่ายน้ำ')" style="flex:none;padding:8px 14px">🏊 ว่าย</button>
+        <button class="seg-btn" onclick="seg(this,'cd-type','กระโดดเชือก')" style="flex:none;padding:8px 14px">🪢 เชือก</button>
+      </div>
+      <input type="hidden" id="cd-type" value="วิ่ง">
+    </div>
+    <div class="field">
+      <div class="field-label">ชื่อ (ไม่บังคับ)</div>
+      <input type="text" class="field-input" id="cd-name" placeholder="วิ่งรอบสวน, ปั่นตอนเช้า...">
+    </div>
+    <div class="field">
+      <div class="field-row cols2">
+        <div><div class="field-label">เวลา (นาที)</div><input type="number" class="field-input" id="cd-dur" placeholder="30" inputmode="numeric"></div>
+        <div><div class="field-label">ระยะ (km)</div><input type="number" class="field-input" id="cd-dist" placeholder="5.0" step="0.1" inputmode="decimal"></div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-row cols2">
+        <div><div class="field-label">แคลเบิร์น</div><input type="number" class="field-input" id="cd-cal" placeholder="300" inputmode="numeric"></div>
+        <div><div class="field-label">Heart Rate</div><input type="number" class="field-input" id="cd-hr" placeholder="150" inputmode="numeric"></div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">ความรู้สึก</div>
+      <div class="seg">
+        <button class="seg-btn on" onclick="seg(this,'cd-mood','🔥 ดีมาก')">🔥 ดีมาก</button>
+        <button class="seg-btn" onclick="seg(this,'cd-mood','😊 ปกติ')">😊 ปกติ</button>
+        <button class="seg-btn" onclick="seg(this,'cd-mood','😮‍💨 เหนื่อย')">😮‍💨 เหนื่อย</button>
+      </div>
+      <input type="hidden" id="cd-mood" value="🔥 ดีมาก">
+    </div>
+    <div class="field">
+      <div class="field-label">วันที่</div>
+      <input type="date" class="field-input" id="cd-date">
+    </div>
+  </div>
+  <div class="submit-area">
+    <button class="submit-btn cardio" onclick="submitCardio()">บันทึกลง Notion →</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="screen-settings" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title">⚙️ ตั้งค่า</div>
+  </div>
+  <div class="settings-body">
+    <div class="status-pill"><div class="dot" id="cfg-dot"></div><span id="cfg-status">ยังไม่ได้เชื่อมต่อ</span></div>
+    <div class="field"><div class="field-label">Notion API Key</div><input type="password" class="field-input" id="cfg-key" placeholder="secret_xxxxxxxxxxxx"></div>
+    <div class="section-divider">Database IDs</div>
+    <div class="field"><div class="field-label">🍽️ อาหาร</div><input type="text" class="field-input" id="cfg-food" placeholder="0c86f811165044f5bfd0b5bde9fa06ca"></div>
+    <div class="field"><div class="field-label">⚖️ น้ำหนัก</div><input type="text" class="field-input" id="cfg-wt" placeholder="9b6a5b0d8a7140979cb42db85101470c"></div>
+    <div class="field"><div class="field-label">🏋️ เวท</div><input type="text" class="field-input" id="cfg-st" placeholder="0b9a62bcc5e246cb86138fb00523ed9c"></div>
+    <div class="field"><div class="field-label">🏃 คาร์ดิโอ</div><input type="text" class="field-input" id="cfg-cd" placeholder="ae5a305a513341b5876250e413a71672"></div>
+    <button class="save-cfg-btn" onclick="saveCfg()">บันทึกการตั้งค่า</button>
+
+    <div class="section-divider" style="margin-top:20px">เป้าหมายรายวัน</div>
+    <div class="field-row cols2" style="margin-bottom:8px">
+      <div>
+        <div class="field-label">🔥 แคลอรี่ (kcal)</div>
+        <input type="number" class="field-input" id="goal-cal" placeholder="เช่น 2000" inputmode="numeric">
+      </div>
+      <div>
+        <div class="field-label">💪 โปรตีน (g)</div>
+        <input type="number" class="field-input" id="goal-p" placeholder="เช่น 150" inputmode="numeric">
+      </div>
+    </div>
+    <div class="field-row cols2" style="margin-bottom:12px">
+      <div>
+        <div class="field-label">🌾 คาร์บ (g)</div>
+        <input type="number" class="field-input" id="goal-c" placeholder="เช่น 200" inputmode="numeric">
+      </div>
+      <div>
+        <div class="field-label">🥑 ไขมัน (g)</div>
+        <input type="number" class="field-input" id="goal-f" placeholder="เช่น 60" inputmode="numeric">
+      </div>
+    </div>
+    <button class="save-cfg-btn" onclick="saveGoals()" style="background:var(--strength)">บันทึกเป้าหมาย</button>
+    <div class="help-card" style="margin-top:16px">
+      <div class="help-title">วิธีหา API Key</div>
+      <div class="help-body">1. notion.so/profile/integrations<br>2. New integration → Copy secret<br>3. วางในช่องด้านบน</div>
+    </div>
+    <div class="help-card">
+      <div class="help-title">วิธีหา Database ID + เชื่อม</div>
+      <div class="help-body">1. เปิด database → Copy URL<br>2. ID คือ 32 ตัวเลขใน URL<br>3. Share → Invite → เลือก integration</div>
+    </div>
+    <div class="section-divider" style="margin-top:20px">จัดการเมนูประจำ</div>
+    <div class="preset-manage-list" id="preset-manage-list"></div>
+    <div class="add-preset-form">
+      <div class="add-preset-title">เพิ่มเมนูใหม่</div>
+      <div class="field-row cols2" style="margin-bottom:8px">
+        <input type="text" class="field-input" id="np-name" placeholder="ชื่ออาหาร" style="font-size:13px;padding:9px 12px">
+        <input type="number" class="field-input" id="np-cal" placeholder="kcal" inputmode="numeric" style="font-size:13px;padding:9px 12px">
+      </div>
+      <div class="field-row cols3" style="margin-bottom:8px">
+        <input type="number" class="field-input" id="np-p" placeholder="โปรตีน g" inputmode="decimal" style="font-size:12px;padding:8px 10px">
+        <input type="number" class="field-input" id="np-c" placeholder="คาร์บ g" inputmode="decimal" style="font-size:12px;padding:8px 10px">
+        <input type="number" class="field-input" id="np-f" placeholder="ไขมัน g" inputmode="decimal" style="font-size:12px;padding:8px 10px">
+      </div>
+      <div class="field-row cols2" style="margin-bottom:10px">
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)">ปริมาณอ้างอิง (g/ml) — ถ้าชั่งน้ำหนักได้</div>
+          <input type="number" class="field-input" id="np-baseg" placeholder="เช่น 100" inputmode="numeric" style="font-size:13px;padding:9px 12px">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:4px;font-family:var(--mono)">หน่วย (ไม่ใส่ = g)</div>
+          <input type="text" class="field-input" id="np-unit" placeholder="g / ml / แผ่น / ลูก" style="font-size:13px;padding:9px 12px">
+        </div>
+      </div>
+      <button onclick="addPreset()" style="width:100%;padding:10px;background:var(--s3);border:1px solid var(--border2);border-radius:8px;font-family:var(--font);font-size:13px;font-weight:600;color:var(--text);cursor:pointer">+ เพิ่มเมนู</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="screen-history" class="screen">
+  <div class="topbar">
+    <div class="back" onclick="goTo('home')">←</div>
+    <div class="topbar-title">📋 ประวัติบันทึก</div>
+    <div class="topbar-action" onclick="confirmResetAll()" style="color:#ff6060;border-color:rgba(255,60,60,.3)">ล้างทั้งหมด</div>
+  </div>
+  <div style="flex:1;overflow-y:auto;padding:12px 16px 40px;-webkit-overflow-scrolling:touch" id="history-body"></div>
+</div>
+
+<!-- SUCCESS -->
+<div id="screen-success" class="screen">
+  <div class="ok-icon" id="ok-icon"></div>
+  <div class="ok-title" id="ok-title">บันทึกแล้ว!</div>
+  <div class="ok-sub" id="ok-sub"></div>
+  <div class="ok-btns">
+    <button class="ok-btn primary" onclick="goTo('home')">กลับหน้าหลัก</button>
+    <button class="ok-btn secondary" onclick="openNotion()">ดูใน Notion →</button>
+  </div>
+</div>
+
+<div class="loading" id="loading"><div class="spin"></div><div class="load-txt">กำลังส่งเข้า Notion...</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- QUANTITY MODAL -->
+<div id="qty-modal" style="display:none;position:fixed;inset:0;z-index:600;background:rgba(0,0,0,.65);align-items:flex-end" onclick="if(event.target===this)closeQtyModal()">
+  <div style="background:var(--s2);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:24px 16px calc(28px + env(safe-area-inset-bottom));width:100%">
+    <div style="width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 20px"></div>
+    <div id="qm-name" style="font-size:16px;font-weight:700;margin-bottom:2px"></div>
+    <div id="qm-ref" style="font-size:11px;color:var(--muted);margin-bottom:18px;font-family:var(--mono)"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <input type="number" id="qm-input" inputmode="decimal" min="1"
+        style="flex:1;background:var(--s3);border:1px solid var(--border2);border-radius:12px;padding:14px;font-size:28px;font-weight:700;color:var(--food);outline:none;font-family:var(--mono);text-align:center;-webkit-appearance:none"
+        oninput="updateQtyPreview()" onkeydown="if(event.key==='Enter')confirmQty()">
+      <span id="qm-unit" style="font-size:15px;color:var(--muted);min-width:28px"></span>
+    </div>
+    <div id="qm-preview" style="text-align:center;font-size:13px;color:var(--muted);min-height:20px;margin-bottom:18px;font-family:var(--mono)"></div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px">
+      <button onclick="closeQtyModal()" style="padding:14px;background:var(--s3);border:1px solid var(--border);border-radius:12px;font-family:var(--font);font-size:14px;font-weight:600;color:var(--muted);cursor:pointer">ยกเลิก</button>
+      <button onclick="confirmQty()" style="padding:14px;background:var(--food);border:none;border-radius:12px;font-family:var(--font);font-size:14px;font-weight:700;color:#fff;cursor:pointer">เพิ่มเข้ามื้อ →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── UTILS ──
+function todayStr() { return new Date().toISOString().split('T')[0]; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// ── STORAGE ──
+const LS = {
+  cfg:         () => { try { return JSON.parse(localStorage.getItem('fl_cfg')||'{}') } catch { return {} } },
+  saveCfg:     v  => localStorage.setItem('fl_cfg', JSON.stringify(v)),
+  presets:     () => { try { return JSON.parse(localStorage.getItem('fl_presets')||'null') || defaultPresets() } catch { return defaultPresets() } },
+  savePresets: v  => localStorage.setItem('fl_presets', JSON.stringify(v)),
+  foods:       () => { try { return JSON.parse(localStorage.getItem('fl_foods')||'{}') } catch { return {} } },
+  saveFoods:   v  => localStorage.setItem('fl_foods', JSON.stringify(v)),
+  weights:     () => { try { return JSON.parse(localStorage.getItem('fl_weights')||'[]') } catch { return [] } },
+  saveWeights: v  => localStorage.setItem('fl_weights', JSON.stringify(v)),
+  workouts:    () => { try { return JSON.parse(localStorage.getItem('fl_workouts')||'[]') } catch { return [] } },
+  saveWorkouts:v  => localStorage.setItem('fl_workouts', JSON.stringify(v)),
+  goals:       () => { try { return JSON.parse(localStorage.getItem('fl_goals')||'{}') } catch { return {} } },
+  saveGoals:   v  => localStorage.setItem('fl_goals', JSON.stringify(v)),
+  prs:         () => { try { return JSON.parse(localStorage.getItem('fl_prs')||'{}') } catch { return {} } },
+  savePrs:     v  => localStorage.setItem('fl_prs', JSON.stringify(v)),
+};
+
+function defaultPresets() {
+  return [
+    // ไข่ & โปรตีน (นับเป็นฟอง — ไม่มี baseG)
+    { id:1,  name:'ไข่ต้ม',       cal:70,  p:6,   c:0.5, f:4.5, unit:'ฟอง' },
+    { id:2,  name:'ไข่ดาว',        cal:90,  p:6,   c:0.5, f:7,   unit:'ฟอง' },
+    // โปรตีนชั่งน้ำหนัก (มี baseG)
+    { id:3,  name:'อกไก่ต้ม',      cal:165, p:31,  c:0,   f:3.6, baseG:100 },
+    { id:4,  name:'อกไก่ย่าง',     cal:185, p:35,  c:0,   f:4,   baseG:100 },
+    { id:5,  name:'ปลาทูนึ่ง',     cal:150, p:24,  c:0,   f:5,   baseG:100 },
+    { id:6,  name:'โปรตีนเชค',     cal:120, p:25,  c:3,   f:1.5, baseG:30  },
+    // คาร์บชั่งน้ำหนัก
+    { id:7,  name:'ข้าวสวย',       cal:120, p:2.5, c:26,  f:0.3, baseG:100 },
+    { id:8,  name:'ข้าวกล้อง',     cal:110, p:2.6, c:23,  f:0.9, baseG:100 },
+    { id:9,  name:'ข้าวโอ๊ต',      cal:148, p:5,   c:27,  f:2.5, baseG:40  },
+    { id:10, name:'มันหวาน',        cal:90,  p:1.6, c:21,  f:0.1, baseG:100 },
+    { id:11, name:'ขนมปังโฮลวีต',  cal:80,  p:4,   c:14,  f:1.5, unit:'แผ่น' },
+    // ผลไม้
+    { id:12, name:'กล้วยหอม',      cal:90,  p:1.1, c:23,  f:0.3, unit:'ลูก' },
+    { id:13, name:'แอปเปิ้ล',      cal:95,  p:0.5, c:25,  f:0.3, unit:'ลูก' },
+    // นม & อื่นๆ
+    { id:14, name:'นมไขมันต่ำ',    cal:80,  p:6,   c:10,  f:1.5, baseG:200, unit:'ml' },
+    { id:15, name:'กรีกโยเกิร์ต',  cal:100, p:10,  c:6,   f:2,   baseG:100 },
+    { id:16, name:'อัลมอนด์',      cal:174, p:6,   c:6,   f:15,  baseG:30  },
+    { id:17, name:'น้ำมันมะกอก',   cal:119, p:0,   c:0,   f:14,  baseG:1, unit:'ช้อนโต๊ะ' },
+  ];
+}
+
+const MEALS = ['เช้า','กลางวัน','เย็น','ของว่าง'];
+let currentFoodDate = todayStr();
+let presetMealTarget = 'เช้า';
+let lastNotionUrl = null;
+let setCount = 1;
+let qtyPresetId = null;
+let sessionExercises = [];
+
+// ── INIT ──
+function init() {
+  const d = new Date();
+  document.getElementById('home-date-txt').textContent =
+    d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const hr = d.getHours();
+  document.getElementById('home-sub').textContent =
+    hr < 12 ? 'อรุณสวัสดิ์ 🌅' : hr < 17 ? 'สวัสดีตอนบ่าย ☀️' : 'สวัสดีตอนเย็น 🌙';
+
+  const t = todayStr();
+  ['w-date','st-date','cd-date'].forEach(id => { const el = document.getElementById(id); if(el) el.value = t; });
+  const fdp = document.getElementById('food-date-pick');
+  if (fdp) fdp.value = t;
+  currentFoodDate = t;
+  updateFoodDateLabel();
+
+  // auto-select meal tab by time
+  presetMealTarget = hr < 11 ? 'เช้า' : hr < 15 ? 'กลางวัน' : hr < 22 ? 'เย็น' : 'ของว่าง';
+  highlightMealSeg(presetMealTarget);
+
+  const cfg = LS.cfg();
+  if (!cfg.apiKey) document.getElementById('home-warn').classList.add('show');
+  updateSummary();
+  updateGoalsProgress();
+  renderWeightSparkline();
+  renderPresetChips();
+  renderMealSlots();
+}
+
+// ── NAV ──
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if (id === 'home')    { updateSummary(); updateGoalsProgress(); renderWeightSparkline(); }
+  if (id === 'settings') loadCfgForm();
+  if (id === 'food')    { renderPresetChips(); renderMealSlots(); updateFoodTotals(); }
+  if (id === 'history') renderHistory();
+}
+function goSettings() { goTo('settings'); }
+
+// ── SUMMARY ──
+function updateSummary() {
+  const t = todayStr();
+  const foods = LS.foods();
+  const dayFoods = foods[t] || {};
+  let cal=0, p=0, c=0, f=0;
+  MEALS.forEach(m => (dayFoods[m]||[]).forEach(x => { cal+=x.cal||0; p+=x.p||0; c+=x.c||0; f+=x.f||0; }));
+  document.getElementById('s-cal').textContent = cal || '—';
+
+  const macroBar = document.getElementById('macro-bar');
+  if (cal > 0) {
+    document.getElementById('s-protein').textContent = Math.round(p)+'g';
+    document.getElementById('s-carb').textContent    = Math.round(c)+'g';
+    document.getElementById('s-fat').textContent     = Math.round(f)+'g';
+    macroBar.style.display = 'grid';
+  } else {
+    macroBar.style.display = 'none';
+  }
+
+  const weights = LS.weights();
+  const lastW = weights.filter(w => w.date === t).pop();
+  document.getElementById('s-weight').textContent = lastW ? lastW.val : '—';
+
+  const workouts = LS.workouts();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+  const ws = workouts.filter(w => new Date(w.date) >= weekAgo).length;
+  document.getElementById('s-workout').textContent = ws || '—';
+}
+
+// ── FOOD DATE ──
+function updateFoodDateLabel() {
+  const t = todayStr();
+  const lbl = currentFoodDate === t ? 'วันนี้' :
+    new Date(currentFoodDate+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+  const el = document.getElementById('food-date-lbl');
+  if (el) el.textContent = '📅 '+lbl;
+}
+function changeFoodDate(val) {
+  currentFoodDate = val;
+  updateFoodDateLabel();
+  renderPresetChips();
+  renderMealSlots();
+  updateFoodTotals();
+}
+
+// ── PRESET MEAL SELECTOR ──
+function highlightMealSeg(meal) {
+  const btns = document.querySelectorAll('#preset-meal-seg .seg-btn');
+  btns.forEach(b => b.classList.toggle('on', b.textContent.trim() === meal));
+}
+function setPresetMeal(btn, meal) {
+  presetMealTarget = meal;
+  highlightMealSeg(meal);
+  renderPresetChips();
+}
+
+// ── PRESET CHIPS ──
+function renderPresetChips() {
+  const presets = LS.presets();
+  const foods = LS.foods();
+  const mealItems = (foods[currentFoodDate] || {})[presetMealTarget] || [];
+  const el = document.getElementById('presets-row');
+  if (!el) return;
+  el.innerHTML = presets.map(p => {
+    const inMeal = mealItems.some(x => x.presetId === p.id || x.name === p.name);
+    const badge = p.baseG
+      ? `<span class="chip-cal">${p.baseG}${p.unit||'g'}</span>`
+      : p.unit
+        ? `<span class="chip-cal">${esc(p.unit)}</span>`
+        : `<span class="chip-cal">${esc(p.cal)}</span>`;
+    return `<div class="preset-chip${inMeal?' selected':''}" onclick="togglePreset(${p.id})">
+      ${esc(p.name)}${badge}
+    </div>`;
+  }).join('');
+}
+
+function togglePreset(id) {
+  const presets = LS.presets();
+  const p = presets.find(x => x.id === id);
+  if (!p) return;
+  const foods = LS.foods();
+  const mealItems = (foods[currentFoodDate] || {})[presetMealTarget] || [];
+  const alreadyIn = mealItems.some(x => x.presetId === p.id || x.name === p.name);
+  if (alreadyIn) {
+    removeFoodItemByPreset(presetMealTarget, p);
+    renderPresetChips();
+  } else if (p.baseG || p.unit) {
+    openQtyModal(p);
+  } else {
+    const label = p.unit ? `${p.name} (1 ${p.unit})` : p.name;
+    addFoodItem(presetMealTarget, label, p.cal, p.p||0, p.c||0, p.f||0, p.id);
+    toast('เพิ่ม '+p.name+' ✓');
+    renderPresetChips();
+  }
+}
+
+// ── QTY MODAL ──
+function openQtyModal(p) {
+  qtyPresetId = p.id;
+  document.getElementById('qm-name').textContent = p.name;
+  const ref  = p.baseG || 1;
+  const unit = p.unit  || 'g';
+  document.getElementById('qm-unit').textContent = unit;
+  document.getElementById('qm-ref').textContent =
+    `ค่าอ้างอิง: ${p.cal} kcal / ${ref}${unit}  |  P:${p.p}g  C:${p.c}g  F:${p.f}g`;
+  const inp = document.getElementById('qm-input');
+  inp.value = ref;
+  updateQtyPreview();
+  document.getElementById('qty-modal').style.display = 'flex';
+  setTimeout(() => { inp.focus(); inp.select(); }, 80);
+}
+
+function updateQtyPreview() {
+  const p = LS.presets().find(x => x.id === qtyPresetId);
+  if (!p) return;
+  const ref = p.baseG || 1;
+  const qty = parseFloat(document.getElementById('qm-input').value) || 0;
+  const r   = qty / ref;
+  document.getElementById('qm-preview').textContent = qty > 0
+    ? `${Math.round(p.cal*r)} kcal  |  P:${+(p.p*r).toFixed(1)}g  C:${+(p.c*r).toFixed(1)}g  F:${+(p.f*r).toFixed(1)}g`
+    : '';
+}
+
+function confirmQty() {
+  const p = LS.presets().find(x => x.id === qtyPresetId);
+  if (!p) return;
+  const qty = parseFloat(document.getElementById('qm-input').value);
+  if (!qty || qty <= 0) { toast('ใส่ปริมาณก่อนครับ'); return; }
+  const ref   = p.baseG || 1;
+  const unit  = p.unit  || 'g';
+  const r     = qty / ref;
+  const label = `${p.name} (${qty}${unit})`;
+  addFoodItem(
+    presetMealTarget, label,
+    Math.round(p.cal * r),
+    +( p.p * r).toFixed(1),
+    +( p.c * r).toFixed(1),
+    +( p.f * r).toFixed(1),
+    p.id
+  );
+  toast('เพิ่ม ' + label + ' ✓');
+  closeQtyModal();
+  renderPresetChips();
+}
+
+function closeQtyModal() {
+  document.getElementById('qty-modal').style.display = 'none';
+  qtyPresetId = null;
+}
+
+// ── MEAL SLOTS ──
+function renderMealSlots() {
+  const el = document.getElementById('meal-slots');
+  if (!el) return;
+  el.innerHTML = MEALS.map(meal => `
+    <div class="meal-slot">
+      <div class="meal-header" onclick="toggleSlot('${meal}')">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="meal-name">${meal}</span>
+          <span style="font-size:11px;color:var(--muted2)" id="slot-arrow-${meal}">▾</span>
+        </div>
+        <div class="meal-cal" id="meal-cal-${meal}">0 kcal</div>
+      </div>
+      <div id="meal-items-${meal}" class="meal-items" data-open="true"></div>
+      <div id="meal-add-${meal}" class="meal-add">
+        <input type="text" class="meal-add-input" id="add-name-${meal}" placeholder="ชื่ออาหาร..." onkeydown="if(event.key==='Enter')addCustomItem('${meal}')">
+        <input type="number" class="meal-add-cal" id="add-cal-${meal}" placeholder="kcal" inputmode="numeric" onkeydown="if(event.key==='Enter')addCustomItem('${meal}')">
+        <button class="meal-add-btn" onclick="addCustomItem('${meal}')">+</button>
+      </div>
+    </div>`).join('');
+  refreshAllMeals();
+}
+
+function toggleSlot(meal) {
+  const itemsEl = document.getElementById('meal-items-'+meal);
+  const addEl   = document.getElementById('meal-add-'+meal);
+  const arrow   = document.getElementById('slot-arrow-'+meal);
+  const isOpen  = itemsEl.dataset.open === 'true';
+  itemsEl.style.display = isOpen ? 'none' : '';
+  addEl.style.display   = isOpen ? 'none' : '';
+  arrow.textContent     = isOpen ? '▸' : '▾';
+  itemsEl.dataset.open  = isOpen ? 'false' : 'true';
+}
+
+function addFoodItem(meal, name, cal, p, c, f, presetId) {
+  const foods = LS.foods();
+  if (!foods[currentFoodDate]) foods[currentFoodDate] = {};
+  if (!foods[currentFoodDate][meal]) foods[currentFoodDate][meal] = [];
+  const item = { name, cal:+cal||0, p:+p||0, c:+c||0, f:+f||0 };
+  if (presetId != null) item.presetId = presetId;
+  foods[currentFoodDate][meal].push(item);
+  LS.saveFoods(foods);
+  refreshMeal(meal);
+  updateFoodTotals();
+}
+
+function removeFoodItemByPreset(meal, preset) {
+  const foods = LS.foods();
+  if (!foods[currentFoodDate]?.[meal]) return;
+  const idx = foods[currentFoodDate][meal].findIndex(x => x.presetId === preset.id || x.name === preset.name);
+  if (idx !== -1) foods[currentFoodDate][meal].splice(idx, 1);
+  LS.saveFoods(foods);
+  refreshMeal(meal);
+  updateFoodTotals();
+}
+
+function addCustomItem(meal) {
+  const name = document.getElementById('add-name-'+meal).value.trim();
+  const cal  = document.getElementById('add-cal-'+meal).value;
+  if (!name) { toast('ใส่ชื่ออาหารก่อนครับ'); return; }
+  addFoodItem(meal, name, +cal||0, 0, 0, 0);
+  document.getElementById('add-name-'+meal).value = '';
+  document.getElementById('add-cal-'+meal).value  = '';
+  renderPresetChips();
+  document.getElementById('add-name-'+meal).focus();
+}
+
+function removeFoodItemByName(meal, name) {
+  const foods = LS.foods();
+  if (!foods[currentFoodDate]?.[meal]) return;
+  const idx = foods[currentFoodDate][meal].findIndex(x => x.name === name);
+  if (idx !== -1) foods[currentFoodDate][meal].splice(idx, 1);
+  LS.saveFoods(foods);
+  refreshMeal(meal);
+  updateFoodTotals();
+}
+
+function removeFoodItem(meal, idx) {
+  const foods = LS.foods();
+  if (!foods[currentFoodDate]?.[meal]) return;
+  foods[currentFoodDate][meal].splice(idx, 1);
+  LS.saveFoods(foods);
+  refreshMeal(meal);
+  updateFoodTotals();
+  renderPresetChips();
+}
+
+function refreshMeal(meal) {
+  const foods = LS.foods();
+  const items = (foods[currentFoodDate]?.[meal]) || [];
+  const el = document.getElementById('meal-items-'+meal);
+  if (!el) return;
+  el.innerHTML = items.length ? items.map((item,i) => `
+    <div class="meal-item">
+      <div class="meal-item-name">${esc(item.name)}</div>
+      <div class="meal-item-cal">${item.cal} kcal</div>
+      <div class="meal-item-del" onclick="removeFoodItem('${meal}',${i})">✕</div>
+    </div>`).join('') : '<div style="font-size:11px;color:var(--muted2);padding:4px 0">ยังไม่มีรายการ</div>';
+  const total = items.reduce((s,x) => s+(x.cal||0), 0);
+  const calEl = document.getElementById('meal-cal-'+meal);
+  if (calEl) calEl.textContent = total ? total+' kcal' : '0 kcal';
+}
+
+function refreshAllMeals() { MEALS.forEach(m => refreshMeal(m)); updateFoodTotals(); }
+
+function updateFoodTotals() {
+  const day = (LS.foods()[currentFoodDate]) || {};
+  let cal=0,p=0,c=0,f=0;
+  MEALS.forEach(m => (day[m]||[]).forEach(x => { cal+=x.cal||0; p+=x.p||0; c+=x.c||0; f+=x.f||0; }));
+  const el = document.getElementById('food-total'); if(el) el.textContent = cal+' kcal';
+  const ep = document.getElementById('m-protein'); if(ep) ep.textContent = Math.round(p)+'g';
+  const ec = document.getElementById('m-carb');    if(ec) ec.textContent = Math.round(c)+'g';
+  const ef = document.getElementById('m-fat');     if(ef) ef.textContent = Math.round(f)+'g';
+}
+
+// ── SEG ──
+function seg(btn, hiddenId, val) {
+  btn.closest('.seg, .seg-wrap').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  const h = document.getElementById(hiddenId); if(h) h.value = val;
+}
+
+// ── SETS ──
+function addSet() {
+  setCount++;
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.innerHTML = `<div class="set-n">${setCount}</div>
+    <input type="number" class="field-input" placeholder="kg" inputmode="decimal" style="padding:9px 10px;font-size:14px">
+    <input type="number" class="field-input" placeholder="reps" inputmode="numeric" style="padding:9px 10px;font-size:14px">
+    <button class="set-del" onclick="delSet(this)">✕</button>`;
+  document.getElementById('sets-wrap').appendChild(row);
+}
+function delSet(btn) {
+  const rows = document.querySelectorAll('#sets-wrap .set-row');
+  if (rows.length <= 1) return;
+  btn.closest('.set-row').remove();
+  document.querySelectorAll('#sets-wrap .set-row').forEach((r,i) => r.querySelector('.set-n').textContent = i+1);
+  setCount = document.querySelectorAll('#sets-wrap .set-row').length;
+}
+
+// ── PRESET MANAGE ──
+function renderPresetManage() {
+  const el = document.getElementById('preset-manage-list');
+  if (!el) return;
+  el.innerHTML = LS.presets().map(p => `
+    <div class="preset-manage-item">
+      <div class="pmi-name">${esc(p.name)}</div>
+      <div class="pmi-cal">${p.cal} kcal</div>
+      <button class="pmi-del" onclick="deletePreset(${p.id})">✕</button>
+    </div>`).join('');
+}
+function addPreset() {
+  const name = document.getElementById('np-name').value.trim();
+  const cal  = +document.getElementById('np-cal').value||0;
+  if (!name||!cal) { toast('ใส่ชื่อและแคลก่อนครับ'); return; }
+  const presets = LS.presets();
+  if (presets.some(p => p.name === name)) { toast('มีเมนูชื่อนี้แล้วครับ'); return; }
+  const baseG = +document.getElementById('np-baseg').value || 0;
+  const unit  = document.getElementById('np-unit').value.trim();
+  const entry = { id:Date.now(), name, cal, p:+document.getElementById('np-p').value||0, c:+document.getElementById('np-c').value||0, f:+document.getElementById('np-f').value||0 };
+  if (baseG) entry.baseG = baseG;
+  if (unit)  entry.unit  = unit;
+  presets.push(entry);
+  LS.savePresets(presets);
+  ['np-name','np-cal','np-p','np-c','np-f','np-baseg','np-unit'].forEach(id => document.getElementById(id).value='');
+  renderPresetManage(); renderPresetChips(); toast('เพิ่มเมนูแล้ว ✓');
+}
+function deletePreset(id) {
+  LS.savePresets(LS.presets().filter(p => p.id !== id));
+  renderPresetManage(); renderPresetChips();
+}
+
+// ── SETTINGS ──
+function loadCfgForm() {
+  const cfg = LS.cfg();
+  if(cfg.apiKey)    document.getElementById('cfg-key').value  = cfg.apiKey;
+  if(cfg.foodDb)    document.getElementById('cfg-food').value = cfg.foodDb;
+  if(cfg.weightDb)  document.getElementById('cfg-wt').value   = cfg.weightDb;
+  if(cfg.strengthDb)document.getElementById('cfg-st').value   = cfg.strengthDb;
+  if(cfg.cardioDb)  document.getElementById('cfg-cd').value   = cfg.cardioDb;
+  document.getElementById('cfg-dot').classList.toggle('on', !!cfg.apiKey);
+  document.getElementById('cfg-status').textContent = cfg.apiKey ? 'เชื่อมต่อแล้ว' : 'ยังไม่ได้เชื่อมต่อ';
+  renderPresetManage();
+  loadGoalsForm();
+}
+function saveCfg() {
+  const cfg = {
+    apiKey:     document.getElementById('cfg-key').value.trim(),
+    foodDb:     document.getElementById('cfg-food').value.trim().replace(/-/g,''),
+    weightDb:   document.getElementById('cfg-wt').value.trim().replace(/-/g,''),
+    strengthDb: document.getElementById('cfg-st').value.trim().replace(/-/g,''),
+    cardioDb:   document.getElementById('cfg-cd').value.trim().replace(/-/g,''),
+  };
+  LS.saveCfg(cfg);
+  if (cfg.apiKey) document.getElementById('home-warn').classList.remove('show');
+  toast('บันทึกแล้ว ✓');
+  setTimeout(() => goTo('home'), 800);
+}
+
+// ── NOTION API ──
+async function notionPost(dbId, props) {
+  const cfg = LS.cfg();
+  if (!cfg.apiKey) throw new Error('ยังไม่ได้ตั้งค่า API Key');
+  const res = await fetch('https://api.notion.com/v1/pages', {
+    method:'POST',
+    headers:{'Authorization':'Bearer '+cfg.apiKey,'Notion-Version':'2022-06-28','Content-Type':'application/json'},
+    body: JSON.stringify({ parent:{database_id:dbId}, properties:props })
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.message||'Notion error'); }
+  return res.json();
+}
+const fT = v => ({ title:[{text:{content:String(v||'-')}}] });
+const fN = v => { const n=parseFloat(v); return {number:isNaN(n)?null:n}; };
+const fS = v => ({ select:{name:String(v)} });
+const fR = v => ({ rich_text:[{text:{content:String(v||'')}}] });
+const fD = v => ({ date:{start:v} });
+const fMS= v => ({ multi_select:[{name:String(v)}] });
+
+// ── SUBMITS ──
+async function submitFood() {
+  const day = (LS.foods()[currentFoodDate]) || {};
+  let allItems=[],cal=0,p=0,c=0,f=0;
+  MEALS.forEach(m => (day[m]||[]).forEach(x => {
+    allItems.push('['+m+'] '+x.name+' '+x.cal+'kcal');
+    cal+=x.cal||0; p+=x.p||0; c+=x.c||0; f+=x.f||0;
+  }));
+  if (!allItems.length) { toast('ยังไม่มีรายการอาหารครับ'); return; }
+
+  const summary = cal+' kcal\nP '+Math.round(p)+'g · C '+Math.round(c)+'g · F '+Math.round(f)+'g';
+  const cfg = LS.cfg();
+  lastNotionUrl = null;
+
+  if (!cfg.apiKey || !cfg.foodDb) {
+    showOk('🍽️','บันทึกอาหารแล้ว!', summary+'\n\n💾 บันทึกในเครื่องแล้ว');
+    return;
+  }
+  showLoad(true);
+  try {
+    const res = await notionPost(cfg.foodDb, {
+      'ชื่ออาหาร': fT('สรุปอาหาร '+currentFoodDate),
+      'แคลอรี่':   fN(cal),
+      'โปรตีน (g)':fN(Math.round(p)),
+      'คาร์บ (g)': fN(Math.round(c)),
+      'ไขมัน (g)': fN(Math.round(f)),
+      'วันที่':    fD(currentFoodDate),
+      'หมายเหตุ':  fR(allItems.join('\n')),
+    });
+    lastNotionUrl = res.url;
+    showLoad(false);
+    showOk('🍽️','บันทึกอาหารแล้ว!', summary+'\n\n💾 เครื่อง + ☁️ Notion ✓');
+  } catch(e) {
+    showLoad(false);
+    showOk('🍽️','บันทึกอาหารแล้ว!', summary+'\n\n💾 บันทึกในเครื่องแล้ว\n⚠️ Notion: '+e.message);
+  }
+}
+
+async function submitWeight() {
+  const val = document.getElementById('w-val').value;
+  if (!val) { toast('ใส่น้ำหนักก่อนครับ'); return; }
+  const date = document.getElementById('w-date').value;
+  const note = document.getElementById('w-note').value;
+
+  // บันทึก local ก่อนเสมอ
+  const ws = LS.weights(); ws.push({val:+val, date}); LS.saveWeights(ws);
+  document.getElementById('w-val').value  = '';
+  document.getElementById('w-note').value = '';
+
+  const cfg = LS.cfg();
+  lastNotionUrl = null;
+
+  if (!cfg.apiKey || !cfg.weightDb) {
+    showOk('⚖️','บันทึกน้ำหนักแล้ว!', val+' kg\n\n💾 บันทึกในเครื่องแล้ว');
+    return;
+  }
+  showLoad(true);
+  try {
+    const res = await notionPost(cfg.weightDb, {
+      'Name':          fT(val+' kg — '+date),
+      'น้ำหนัก (kg)': fN(val),
+      'ช่วงเวลา':     fS('ตื่นนอน'),
+      'วันที่':       fD(date),
+      'หมายเหตุ':     fR(note),
+    });
+    lastNotionUrl = res.url;
+    showLoad(false);
+    showOk('⚖️','บันทึกน้ำหนักแล้ว!', val+' kg\n\n💾 เครื่อง + ☁️ Notion ✓');
+  } catch(e) {
+    showLoad(false);
+    showOk('⚖️','บันทึกน้ำหนักแล้ว!', val+' kg\n\n💾 บันทึกในเครื่องแล้ว\n⚠️ Notion: '+e.message);
+  }
+}
+
+// ── STRENGTH SESSION ──
+function resetStrengthForm() {
+  document.getElementById('st-name').value = '';
+  document.getElementById('sets-wrap').innerHTML =
+    `<div class="set-row"><div class="set-n">1</div><input type="number" class="field-input" placeholder="kg" inputmode="decimal" style="padding:9px 10px;font-size:14px"><input type="number" class="field-input" placeholder="reps" inputmode="numeric" style="padding:9px 10px;font-size:14px"><button class="set-del" onclick="delSet(this)">✕</button></div>`;
+  setCount = 1;
+}
+
+function renderSessionList() {
+  const wrap  = document.getElementById('session-list-wrap');
+  const list  = document.getElementById('session-list');
+  const btn   = document.getElementById('st-submit-btn');
+  const badge = document.getElementById('st-session-count');
+  if (!sessionExercises.length) {
+    wrap.style.display = 'none';
+    btn.style.opacity = '.4'; btn.style.pointerEvents = 'none';
+    badge.style.display = 'none';
+    return;
+  }
+  wrap.style.display = '';
+  btn.style.opacity = '1'; btn.style.pointerEvents = '';
+  badge.textContent = sessionExercises.length + ' ท่า';
+  badge.style.display = '';
+  list.innerHTML = sessionExercises.map((e, i) => `
+    <div style="background:var(--s2);border:1px solid rgba(79,142,247,.3);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:600">${esc(e.name)}</span>
+          ${e.isPR ? '<span class="pr-badge">🏆 PR</span>' : ''}
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">
+          ${e.sets} sets · ${esc(e.muscle)}
+          ${e.volume ? `· <span style="font-family:var(--mono);color:var(--strength)">${Math.round(e.volume).toLocaleString()} kg vol</span>` : ''}
+        </div>
+        <div style="font-size:10px;color:var(--muted2);margin-top:2px;font-family:var(--mono)">${e.kgs.join(' / ')} kg</div>
+      </div>
+      <button onclick="removeSessionExercise(${i})" style="background:rgba(255,60,60,.1);border:none;border-radius:7px;width:28px;height:28px;color:#ff6060;font-size:14px;cursor:pointer;flex-shrink:0">✕</button>
+    </div>`).join('');
+}
+
+function removeSessionExercise(i) {
+  sessionExercises.splice(i, 1);
+  renderSessionList();
+}
+
+function addExerciseToSession() {
+  const name = document.getElementById('st-name').value.trim();
+  if (!name) { toast('ใส่ชื่อท่าก่อนครับ'); return; }
+  const rows = document.querySelectorAll('#sets-wrap .set-row');
+  const kgs=[], reps=[];
+  rows.forEach(r => { const inp=r.querySelectorAll('input'); kgs.push(inp[0].value||'?'); reps.push(inp[1].value||'?'); });
+
+  // คำนวณ volume (kg × reps ทุก set)
+  const volume = kgs.reduce((sum,k,i) => {
+    const kg = parseFloat(k)||0, rep = parseFloat(reps[i])||0;
+    return sum + kg*rep;
+  }, 0);
+
+  // ตรวจ PR
+  const isPR = checkAndSavePR(name, kgs, reps);
+
+  sessionExercises.push({
+    name,
+    muscle: document.getElementById('st-muscle').value,
+    sets:   rows.length,
+    kgs, reps, volume, isPR,
+    date:   document.getElementById('st-date').value,
+  });
+  renderSessionList();
+  resetStrengthForm();
+  if (isPR) toast('🏆 PR ใหม่! ' + name + ' — ' + Math.max(...kgs.map(k=>parseFloat(k)||0)) + ' kg');
+  else      toast(name + ' เพิ่มแล้ว ✓');
+  document.getElementById('st-name').focus();
+}
+
+async function submitStrength() {
+  if (!sessionExercises.length) { toast('เพิ่มท่าก่อนครับ'); return; }
+
+  const date     = sessionExercises[0].date;
+  const totalVol = sessionExercises.reduce((s,e)=>s+(e.volume||0),0);
+  const hasPR    = sessionExercises.some(e=>e.isPR);
+  const names    = sessionExercises.map(e=>(e.isPR?'🏆 ':'')+e.name).join(', ');
+  const volLine  = totalVol ? `\nVolume รวม: ${Math.round(totalVol).toLocaleString()} kg` : '';
+  const prLine   = hasPR ? '\n🏆 มี PR ใหม่!' : '';
+
+  // snapshot ก่อนล้าง
+  const snapshot = sessionExercises.slice();
+
+  // บันทึก local ก่อนเสมอ
+  const ws = LS.workouts();
+  ws.push({
+    type:'strength', date,
+    sets: snapshot.reduce((s,e)=>s+e.sets,0),
+    volume: Math.round(totalVol),
+    exercises: snapshot.map(e=>({ name:e.name, sets:e.sets, volume:Math.round(e.volume||0), isPR:e.isPR })),
+  });
+  LS.saveWorkouts(ws);
+  sessionExercises = [];
+  renderSessionList();
+  resetStrengthForm();
+  lastNotionUrl = null;
+
+  const cfg = LS.cfg();
+  if (!cfg.apiKey || !cfg.strengthDb) {
+    showOk('🏋️','บันทึก Session แล้ว!', `${names}${volLine}${prLine}\n\n💾 บันทึกในเครื่องแล้ว`);
+    return;
+  }
+  showLoad(true);
+  try {
+    let lastRes;
+    for (const e of snapshot) {
+      lastRes = await notionPost(cfg.strengthDb, {
+        'ท่า':                fT(e.name),
+        'กลุ่มกล้ามเนื้อ':  fMS(e.muscle||''),
+        'Sets':               fN(e.sets),
+        'น้ำหนักที่ใช้ (kg)':fR(e.kgs.join(', ')),
+        'Reps (ต่อ set)':     fR(e.reps.join(', ')),
+        'วันที่':            fD(date),
+      });
+    }
+    lastNotionUrl = lastRes?.url || null;
+    showLoad(false);
+    showOk('🏋️','บันทึก Session แล้ว!', `${names}${volLine}${prLine}\n\n💾 เครื่อง + ☁️ Notion ✓`);
+  } catch(e) {
+    showLoad(false);
+    showOk('🏋️','บันทึก Session แล้ว!', `${names}${volLine}${prLine}\n\n💾 บันทึกในเครื่องแล้ว\n⚠️ Notion: `+e.message);
+  }
+}
+
+async function submitCardio() {
+  const dur = document.getElementById('cd-dur').value;
+  if (!dur) { toast('ใส่ระยะเวลาก่อนครับ'); return; }
+  const type = document.getElementById('cd-type').value;
+  const name = document.getElementById('cd-name').value.trim() || type;
+  const date = document.getElementById('cd-date').value;
+  const dist = document.getElementById('cd-dist').value;
+  const cal  = document.getElementById('cd-cal').value;
+  const hr   = document.getElementById('cd-hr').value;
+  const mood = document.getElementById('cd-mood').value;
+
+  // บันทึก local ก่อนเสมอ
+  const ws = LS.workouts();
+  ws.push({ type:'cardio', name, date, duration:+dur, dist:+dist||0, cal:+cal||0 });
+  LS.saveWorkouts(ws);
+  ['cd-name','cd-dur','cd-dist','cd-cal','cd-hr'].forEach(id => document.getElementById(id).value='');
+  lastNotionUrl = null;
+
+  const summary = name+' — '+dur+' นาที'+(dist?' · '+dist+' km':'')+(cal?' · '+cal+' kcal':'');
+  const cfg = LS.cfg();
+
+  if (!cfg.apiKey || !cfg.cardioDb) {
+    showOk('🏃','บันทึกคาร์ดิโอแล้ว!', summary+'\n\n💾 บันทึกในเครื่องแล้ว');
+    return;
+  }
+  showLoad(true);
+  try {
+    const res = await notionPost(cfg.cardioDb, {
+      'กิจกรรม':           fT(name),
+      'ประเภท':            fS(type),
+      'ระยะเวลา (นาที)':  fN(dur),
+      'ระยะทาง (km)':     fN(dist),
+      'แคลเบิร์น (kcal)': fN(cal),
+      'Heart Rate เฉลี่ย':fN(hr),
+      'ความรู้สึก':       fS(mood),
+      'วันที่':           fD(date),
+    });
+    lastNotionUrl = res.url;
+    showLoad(false);
+    showOk('🏃','บันทึกคาร์ดิโอแล้ว!', summary+'\n\n💾 เครื่อง + ☁️ Notion ✓');
+  } catch(e) {
+    showLoad(false);
+    showOk('🏃','บันทึกคาร์ดิโอแล้ว!', summary+'\n\n💾 บันทึกในเครื่องแล้ว\n⚠️ Notion: '+e.message);
+  }
+}
+
+// ── UI ──
+function showLoad(on) { document.getElementById('loading').classList.toggle('show',on); }
+function showOk(icon, title, sub) {
+  document.getElementById('ok-icon').textContent  = icon;
+  document.getElementById('ok-title').textContent = title;
+  document.getElementById('ok-sub').textContent   = sub;
+  const notionBtn = document.querySelector('#screen-success .ok-btn.secondary');
+  if (notionBtn) notionBtn.style.display = lastNotionUrl ? '' : 'none';
+  goTo('success');
+}
+function openNotion() { if(lastNotionUrl) window.open(lastNotionUrl,'_blank'); }
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ── GOALS ──
+function saveGoals() {
+  const g = {
+    cal: +document.getElementById('goal-cal').value||0,
+    p:   +document.getElementById('goal-p').value||0,
+    c:   +document.getElementById('goal-c').value||0,
+    f:   +document.getElementById('goal-f').value||0,
+  };
+  LS.saveGoals(g);
+  toast('บันทึกเป้าหมายแล้ว ✓');
+  updateGoalsProgress();
+}
+
+function loadGoalsForm() {
+  const g = LS.goals();
+  ['cal','p','c','f'].forEach(k => {
+    const el = document.getElementById('goal-'+k);
+    if (el) el.value = g[k] || '';
+  });
+}
+
+function updateGoalsProgress() {
+  const g   = LS.goals();
+  const sec = document.getElementById('goals-section');
+  const bars = document.getElementById('goals-bars');
+  if (!sec || !bars) return;
+  if (!g.cal && !g.p && !g.c && !g.f) { sec.style.display='none'; return; }
+
+  const t = todayStr();
+  const day = LS.foods()[t] || {};
+  let cal=0,p=0,c=0,f=0;
+  MEALS.forEach(m=>(day[m]||[]).forEach(x=>{cal+=x.cal||0;p+=x.p||0;c+=x.c||0;f+=x.f||0;}));
+
+  const rows = [
+    g.cal ? { label:'แคลอรี่', val:Math.round(cal),   target:g.cal, unit:'kcal', color:'var(--food)' }     : null,
+    g.p   ? { label:'โปรตีน',  val:Math.round(p),     target:g.p,   unit:'g',    color:'var(--strength)' } : null,
+    g.c   ? { label:'คาร์บ',   val:Math.round(c),     target:g.c,   unit:'g',    color:'var(--warn)' }      : null,
+    g.f   ? { label:'ไขมัน',   val:Math.round(f),     target:g.f,   unit:'g',    color:'var(--food)' }      : null,
+  ].filter(Boolean);
+
+  bars.innerHTML = rows.map(r => {
+    const pct  = Math.min(100, Math.round(r.val/r.target*100));
+    const over = r.val > r.target;
+    const fill = over ? '#ff6060' : r.color;
+    return `<div class="goal-row">
+      <div class="goal-meta">
+        <span class="goal-name">${r.label}</span>
+        <span class="goal-nums">${r.val} / ${r.target} ${r.unit} <span style="color:${fill};font-weight:700">${pct}%</span></span>
+      </div>
+      <div class="goal-track"><div class="goal-fill" style="width:${pct}%;background:${fill}"></div></div>
+    </div>`;
+  }).join('');
+  sec.style.display = '';
+}
+
+// ── WEIGHT SPARKLINE ──
+function renderWeightSparkline() {
+  const card = document.getElementById('sparkline-card');
+  if (!card) return;
+  const all = LS.weights();
+  if (all.length < 2) { card.style.display='none'; return; }
+
+  const recent = all.slice(-14);
+  const vals   = recent.map(w=>+w.val);
+  const dates  = recent.map(w=>w.date);
+  const mn = Math.min(...vals), mx = Math.max(...vals);
+  const range  = mx - mn || 0.1;
+
+  const W=300, H=52, px=6, py=6;
+  const x = i => px + (i/(vals.length-1))*(W-px*2);
+  const y = v => H - py - ((v-mn)/range)*(H-py*2);
+
+  const pts = vals.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  const lx  = x(vals.length-1), ly = y(vals[vals.length-1]);
+  const trend = vals[vals.length-1] - vals[0];
+  const col   = trend < -0.1 ? 'var(--weight)' : trend > 0.1 ? '#ff6060' : 'var(--muted)';
+  const trendTxt = trend < -0.1 ? `↓ ${Math.abs(trend).toFixed(1)} kg`
+                 : trend > 0.1  ? `↑ ${trend.toFixed(1)} kg`
+                 : '→ คงที่';
+
+  document.getElementById('weight-sparkline').innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block">
+      <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${col}" stop-opacity=".15"/>
+        <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+      </linearGradient></defs>
+      <polygon points="${pts} ${x(vals.length-1).toFixed(1)},${H} ${x(0).toFixed(1)},${H}" fill="url(#sg)"/>
+      <polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="3.5" fill="${col}"/>
+      <text x="${lx.toFixed(1)}" y="${(ly-8).toFixed(1)}" text-anchor="middle" font-size="9" fill="${col}" font-family="var(--mono)" font-weight="600">${vals[vals.length-1]}</text>
+    </svg>`;
+
+  document.getElementById('weight-trend-txt').textContent = trendTxt;
+  document.getElementById('weight-trend-txt').style.color = col;
+
+  const lblEl = document.getElementById('weight-spark-labels');
+  if (lblEl && dates.length >= 2) {
+    const fmt = d => new Date(d+'T00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short'});
+    lblEl.innerHTML = `<span>${fmt(dates[0])}</span><span>${fmt(dates[dates.length-1])}</span>`;
+  }
+  card.style.display = '';
+}
+
+// ── PR TRACKING ──
+function checkAndSavePR(name, kgs, reps) {
+  if (!name) return false;
+  const maxKg = Math.max(...kgs.map(k=>parseFloat(k)||0));
+  if (!maxKg) return false;
+  const prs = LS.prs();
+  if (!prs[name] || maxKg > prs[name].kg) {
+    prs[name] = { kg:maxKg, date:todayStr() };
+    LS.savePrs(prs);
+    return true;
+  }
+  return false;
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const body = document.getElementById('history-body');
+  if (!body) return;
+
+  const foods    = LS.foods();
+  const weights  = LS.weights();
+  const workouts = LS.workouts();
+
+  // รวบรวมวันที่ทั้งหมด
+  const map = {};
+  const ensure = d => { if (!map[d]) map[d] = { food:null, weights:[], workouts:[] }; };
+  Object.keys(foods).forEach(d => { ensure(d); map[d].food = foods[d]; });
+  weights.forEach(w  => { ensure(w.date);  map[w.date].weights.push(w); });
+  workouts.forEach(w => { ensure(w.date);  map[w.date].workouts.push(w); });
+
+  const dates = Object.keys(map).sort().reverse();
+  if (!dates.length) {
+    body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:80px 0;font-size:14px">ยังไม่มีประวัติ</div>';
+    return;
+  }
+
+  body.innerHTML = dates.map(date => {
+    const d = map[date];
+    let cal = 0;
+    MEALS.forEach(m => (d.food?.[m]||[]).forEach(x => cal += x.cal||0));
+    const lastW  = d.weights.length  ? d.weights[d.weights.length-1].val : null;
+    const wkCnt  = d.workouts.length;
+    const dateLabel = new Date(date+'T00:00:00').toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short',year:'2-digit'});
+
+    const chips = [
+      cal   ? `<span class="hist-chip" style="background:rgba(255,107,53,.12);color:var(--food)">🍽️ ${cal} kcal</span>` : '',
+      lastW ? `<span class="hist-chip" style="background:rgba(0,200,150,.12);color:var(--weight)">⚖️ ${lastW} kg</span>` : '',
+      wkCnt ? `<span class="hist-chip" style="background:rgba(79,142,247,.12);color:var(--strength)">🏋️ ${wkCnt} session</span>` : '',
+    ].filter(Boolean).join('');
+
+    return `<div class="hist-day" id="hday-${date}">
+      <div class="hist-header" onclick="toggleHistDay('${date}')">
+        <div>
+          <div style="font-size:13px;font-weight:600">${dateLabel}</div>
+          <div class="hist-chips">${chips||'<span style="font-size:11px;color:var(--muted2)">ไม่มีข้อมูล</span>'}</div>
+        </div>
+        <span id="harrow-${date}" style="color:var(--muted);font-size:20px;transition:transform .2s">›</span>
+      </div>
+      <div id="hdetail-${date}" class="hist-detail" style="display:none">${buildDayDetail(date, d)}</div>
+    </div>`;
+  }).join('');
+}
+
+function buildDayDetail(date, d) {
+  let h = '';
+
+  // อาหาร
+  if (d.food && MEALS.some(m => (d.food[m]||[]).length)) {
+    h += `<div class="hist-section">
+      <div class="hist-section-title" style="color:var(--food)">🍽️ อาหาร</div>`;
+    MEALS.forEach(m => {
+      const items = d.food[m] || [];
+      if (!items.length) return;
+      const mCal = items.reduce((s,x)=>s+(x.cal||0),0);
+      h += `<div style="font-size:11px;font-weight:600;color:var(--muted);margin:6px 0 3px">${m} — ${mCal} kcal</div>`;
+      items.forEach((x,i) => {
+        h += `<div class="hist-row">
+          <span>${esc(x.name)}</span>
+          <span style="color:var(--muted2);font-family:var(--mono)">${x.cal} kcal</span>
+        </div>`;
+      });
+    });
+    h += `</div>`;
+  }
+
+  // น้ำหนัก
+  if (d.weights.length) {
+    h += `<div class="hist-section">
+      <div class="hist-section-title" style="color:var(--weight)">⚖️ น้ำหนัก</div>`;
+    d.weights.forEach(w => {
+      h += `<div class="hist-row"><span>หลังตื่นนอน</span><span style="color:var(--weight);font-family:var(--mono);font-weight:600">${w.val} kg</span></div>`;
+    });
+    h += `</div>`;
+  }
+
+  // เทรน
+  if (d.workouts.length) {
+    h += `<div class="hist-section">
+      <div class="hist-section-title" style="color:var(--strength)">🏋️ เทรนนิ่ง</div>`;
+    d.workouts.forEach(w => {
+      if (w.type === 'cardio') {
+        h += `<div class="hist-row"><span>${esc(w.name||'คาร์ดิโอ')} — ${w.duration} นาที</span><span style="font-size:10px;color:var(--muted2)">คาร์ดิโอ</span></div>`;
+      } else {
+        // strength — แสดงทีละท่า ถ้ามี exercises[]
+        if (w.exercises && w.exercises.length) {
+          w.exercises.forEach(ex => {
+            h += `<div class="hist-row">
+              <span style="display:flex;align-items:center;gap:5px">
+                ${esc(ex.name)}
+                ${ex.isPR ? '<span class="pr-badge">🏆 PR</span>' : ''}
+              </span>
+              <span style="font-family:var(--mono);font-size:11px;color:var(--strength)">${ex.sets} sets${ex.volume ? ' · '+ex.volume.toLocaleString()+' kg' : ''}</span>
+            </div>`;
+          });
+          if (w.volume) h += `<div style="font-size:11px;color:var(--muted2);font-family:var(--mono);margin-top:4px;text-align:right">Volume รวม: ${w.volume.toLocaleString()} kg</div>`;
+        } else {
+          h += `<div class="hist-row"><span>เวท — ${w.sets||0} sets</span><span style="font-size:10px;color:var(--muted2)">เวท</span></div>`;
+        }
+      }
+    });
+    h += `</div>`;
+  }
+
+  // ปุ่มลบ
+  h += `<div class="hist-del-row" style="margin-top:14px">`;
+  if (d.food)            h += `<button class="hist-del-btn" onclick="deleteDayFood('${date}')">🍽️ ลบอาหาร</button>`;
+  if (d.weights.length)  h += `<button class="hist-del-btn" onclick="deleteDayWeights('${date}')">⚖️ ลบน้ำหนัก</button>`;
+  if (d.workouts.length) h += `<button class="hist-del-btn" onclick="deleteDayWorkouts('${date}')">🏋️ ลบเทรน</button>`;
+  h += `<button class="hist-del-btn danger" onclick="deleteDayAll('${date}')">🗑️ ลบทั้งวัน</button>`;
+  h += `</div>`;
+
+  return h;
+}
+
+function toggleHistDay(date) {
+  const detail = document.getElementById('hdetail-'+date);
+  const arrow  = document.getElementById('harrow-'+date);
+  const open   = detail.style.display === 'none';
+  detail.style.display = open ? '' : 'none';
+  arrow.style.transform = open ? 'rotate(90deg)' : '';
+}
+
+// ── DELETE HELPERS ──
+function deleteDayFood(date) {
+  const foods = LS.foods();
+  delete foods[date];
+  LS.saveFoods(foods);
+  toast('ลบข้อมูลอาหาร '+date+' แล้ว');
+  renderHistory();
+  updateSummary();
+}
+function deleteDayWeights(date) {
+  LS.saveWeights(LS.weights().filter(w => w.date !== date));
+  toast('ลบข้อมูลน้ำหนัก '+date+' แล้ว');
+  renderHistory();
+  updateSummary();
+}
+function deleteDayWorkouts(date) {
+  LS.saveWorkouts(LS.workouts().filter(w => w.date !== date));
+  toast('ลบข้อมูลเทรน '+date+' แล้ว');
+  renderHistory();
+  updateSummary();
+}
+function deleteDayAll(date) {
+  deleteDayFood(date);
+  deleteDayWeights(date);
+  deleteDayWorkouts(date);
+}
+function confirmResetAll() {
+  if (!confirm('ลบข้อมูลทั้งหมดใน local storage?\n(Notion ยังคงอยู่)')) return;
+  ['fl_foods','fl_weights','fl_workouts'].forEach(k => localStorage.removeItem(k));
+  toast('ล้างข้อมูลทั้งหมดแล้ว');
+  renderHistory();
+  updateSummary();
+}
+
+// ── START ──
+init();
+</script>
+</body>
+</html>
